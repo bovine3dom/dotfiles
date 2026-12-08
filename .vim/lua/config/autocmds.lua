@@ -1,6 +1,7 @@
 -- ~/.config/nvim/lua/config/autocmds.lua
 
 local api = vim.api
+local issue_buf, issue_win
 
 -- Automatically set spell for diary files
 api.nvim_create_autocmd({ 'BufRead', 'BufNewFile' }, {
@@ -38,11 +39,15 @@ api.nvim_create_autocmd('FileType', {
 api.nvim_create_autocmd('FileType', {
   pattern = 'markdown',
   callback = function()
-    local function open_issue(split)
+    local open_issue, map_issue
+
+    function open_issue(split)
       local line = vim.api.nvim_get_current_line()
       local col = vim.api.nvim_win_get_cursor(0)[2]
-      for start, number in line:gmatch('()#(%d+)') do
-        if col >= start - 1 and col <= start + #number - 1 then
+      for start, number in line:gmatch('()(%d+)') do
+        local from = line:sub(start - 1, start - 1) == '#' and start - 1 or start
+        if col >= from - 1 and col <= start + #number - 2 then
+          local original_win = vim.api.nvim_get_current_win()
           local chunks = {}
           vim.fn.jobstart({ 'gh', 'issue', 'view', number }, {
             cwd = vim.fn.getcwd(),
@@ -58,14 +63,25 @@ api.nvim_create_autocmd('FileType', {
               while lines[1]:sub(1, 3):match('^\226[\160-\163][\128-\191]$') do
                 lines[1] = lines[1]:sub(4)
               end
-              vim.cmd(split == 'v' and 'botright vsplit' or 'belowright split')
-              local buf = vim.api.nvim_create_buf(true, false)
-              vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-              vim.api.nvim_win_set_buf(0, buf)
-              vim.bo[buf].swapfile = false
-              vim.bo[buf].filetype = 'text'
-              vim.bo[buf].modifiable = false
-              vim.bo[buf].modified = false
+
+              if not issue_win or not api.nvim_win_is_valid(issue_win) then
+                vim.cmd(split == 'v' and 'botright vsplit' or 'belowright split')
+                issue_win = api.nvim_get_current_win()
+              end
+              if not issue_buf or not api.nvim_buf_is_valid(issue_buf) then
+                issue_buf = api.nvim_create_buf(true, false)
+                vim.bo[issue_buf].swapfile = false
+                vim.bo[issue_buf].filetype = 'text'
+              end
+              map_issue(issue_buf)
+              vim.bo[issue_buf].modifiable = true
+              vim.api.nvim_buf_set_lines(issue_buf, 0, -1, false, lines)
+              vim.bo[issue_buf].modifiable = false
+              vim.bo[issue_buf].modified = false
+              api.nvim_win_set_buf(issue_win, issue_buf)
+              if api.nvim_win_is_valid(original_win) then
+                api.nvim_set_current_win(original_win)
+              end
             end,
           })
           return
@@ -74,9 +90,13 @@ api.nvim_create_autocmd('FileType', {
       vim.notify('No issue number under cursor', vim.log.levels.WARN)
     end
 
-    vim.keymap.set('n', '<leader>vi', function() open_issue('v') end, { buffer = true, desc = 'View issue in vertical split' })
-    vim.keymap.set('n', '<leader>hi', function() open_issue('h') end, { buffer = true, desc = 'View issue in horizontal split' })
-    vim.keymap.set('n', '<leader>i', function() open_issue('v') end, { buffer = true, desc = 'View issue in split' })
+    function map_issue(buf)
+      vim.keymap.set('n', '<leader>vi', function() open_issue('v') end, { buffer = buf, desc = 'View issue in vertical split' })
+      vim.keymap.set('n', '<leader>hi', function() open_issue('h') end, { buffer = buf, desc = 'View issue in horizontal split' })
+      vim.keymap.set('n', '<leader>i', function() open_issue('v') end, { buffer = buf, desc = 'View issue in split' })
+    end
+
+    map_issue(0)
   end,
 })
 
