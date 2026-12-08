@@ -53,17 +53,17 @@ return {
     -- Async run
     'skywind3000/asyncrun.vim',
 
-    {
-        "supermaven-inc/supermaven-nvim",
-        config = function()
-            require("supermaven-nvim").setup({
-                    keymaps = {
-                        accept_suggestion = "<Tab>",
-                        -- accept_word = "<CS-j>",
-                    }
-                })
-        end,
-    },
+    -- {
+    --     "supermaven-inc/supermaven-nvim",
+    --     config = function()
+    --         require("supermaven-nvim").setup({
+    --                 keymaps = {
+    --                     accept_suggestion = "<Tab>",
+    --                     -- accept_word = "<CS-j>",
+    --                 }
+    --             })
+    --     end,
+    -- },
     -- {
     --     "yetone/avante.nvim",
     --     -- if you want to build from source then do `make BUILD_FROM_SOURCE=true`

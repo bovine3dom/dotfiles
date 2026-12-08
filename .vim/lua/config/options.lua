@@ -53,6 +53,6 @@ opt.undolevels = 1000
 opt.undoreload = 10000
 
 -- Obsidian needs this.
-opt.conceallevel = 2
+-- opt.conceallevel = 2
 
 vim.api.nvim_set_hl(0, 'Normal', { ctermbg = 'NONE', bg = 'NONE' })
